@@ -1,0 +1,202 @@
+/*  1º Estudo Dirigido: "Sistema Nota10"                     *
+                                                             *
+    Requisitos:                                              *
+        Cadastre os alunos e suas respectivas notas; (feito) *
+        Calcule as médias;                                   *
+        Classifique alunos: aprovado, recuperação, reprovado;*
+        Apresente um ranking das melhores médias.            *
+                                                             *
+    Sistema totalmente em C ou C++, com variáveis, vetores,  *
+    matrizes, strings, comandos condicionais e de repetição. */
+
+#include <stdio.h>
+#include <string.h>
+
+/* Preenche os arrays com os dados de cadastro */
+int get(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]);
+
+/* Mostra todos os dados cadastrados */
+int put(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]);
+
+/* Calcula média e aprovações */
+float med(int size, float *notas);
+int status(float nota_media);
+
+/* Arranja um array em ordem crescente, armazena as mudanças na ordem       *
+em uma lista para que a ordem possa ser usada em outros arrays relacionados */
+int sort(int size, float *array, int *order);
+
+
+/* SISTEMA DE GERENCIAMENTO DE NOTAS */
+int main(){
+
+    /* Alocamento de memória usando VLA */
+    int ch, alunos, cadastros;
+    printf("Por favor digite o número de alunos a serem cadastrados: ");
+    scanf("%d", &alunos);
+    while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
+    printf("Alocando memória para %d cadastros...\n\n", alunos);
+
+    // Variable length arrays (may not be initialized in declaration)
+    char nomes[alunos][20];
+    float notas[alunos][4];
+    float medias[alunos];
+    
+    //printf("Tamanho de nome %lu\n", sizeof(nomes));//mostra memória alocada em bytes
+    int i, j;
+
+    /* Variáveis de controle do tamanho dos vetores */
+    int tamanhonota = sizeof(notas[0])/sizeof(notas[0][0]);
+    int tamanhonome = sizeof(nomes[0]);
+
+    /* Cadastro */
+    cadastros = get(alunos, tamanhonome, nomes, tamanhonota, notas);
+    if (cadastros == -1){
+        /* Se return -1 em get, todo o espaço disponível foi utilizado */
+        printf("\nOoops, parece que seu espaço de memória acabou.\n"); //Gostaria de alocar mais espaço?
+        cadastros = alunos;
+    }
+    printf("\nFim do cadastro.\n\n");
+
+    /* Médias e classificação */
+    printf("Calculando médias...\nAnalisando dados...\n");
+    for (i = 0; i<cadastros; i++){
+        printf("Processando dados de aluno %s", nomes[i]);
+        medias[i] = med(tamanhonota, notas[i]);
+    }
+    printf("\nFim.\n\n");
+
+    /* Ordenar notas em ordem crescente */
+    int ordem[cadastros]; // vetor com valores de 0 até cadastros
+    sort(cadastros, medias, ordem);
+
+    /* Menu (por fazer) */
+    printf("\n----------------------------------\n\n");
+
+    /* Display dados do cadastro +status na ordem do cadastro */
+    put(cadastros, tamanhonome, nomes, tamanhonota, notas);
+    /* Ordem crescente de notas */
+    for (i = 0; i<cadastros; i++){
+        printf("Aluno: %s\nNotas:", nomes[ordem[i]]); // A string já contém \n
+        status(medias[i]); // array medias já está ordenado
+        printf("\tMédia total: %f\n\n", medias[i]);
+        for (j = 0; j<tamanhonota; j++){
+            printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+        }
+        printf("\n----------------------------------\n\n");
+    }
+    /* Ordem decrescente de notas */
+    for (i = cadastros; i>0; i--){
+        printf("Aluno: %s\nNotas:", nomes[ordem[i]]);
+        status(medias[i]);
+        printf("\tMédia total: %f\n\n", medias[i]);
+        for (j = 0; j<tamanhonota; j++){
+            printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+        }
+        printf("\n----------------------------------\n\n");
+    }
+
+    return 0;
+}
+
+
+int get(int students, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]){
+    int readsuccess, ch, i, j;
+
+    // Loop para cadastrar alunos
+    printf("\nCadastro de aluno");
+    for (i = 0; i<students; i++){
+        printf("\n--------------------------------------------------------------------\n");
+        printf("Nome do aluno (pressione ENTER para cancelar a ação): ");
+        //while (getchar() != '\n'); // limpar buffer antes de fgets e strcmp (fgets acha \n deixado no buffer de entrada por scanf)
+        fgets(nomes[i], namesize, stdin); /* VERIFICAÇÃO DE VALIDADE */
+        if (!strcmp(nomes[i], "\n")){ /* strcmp retorna 0 se igual,    *
+                                         e 0 é falso, então negar para *
+                                         verificação de equivalência   */
+            return i; /*return quebra o loop*/
+        }
+        for (j = 0; j<gradessize; j++){
+            printf("Nota do %d bimestre: ", j+1);
+            readsuccess = scanf("%f", &notas[i][j]);
+            while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
+            if (!readsuccess){
+                printf("Valor inválido! Digite novamente\n");
+                j--;
+            }
+        }
+    }
+    return -1; /*-1 significa que chegou ao fim do espaço disponível*/
+}
+
+int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, float (*notas)[gradessize]){
+    int i, j;
+    for (i = 0; i<students; i++){
+        printf("Aluno: %s\nNotas:", *(nomes + i)); // A string já contém \n
+        //fputs(nomes[i], stdout); // Qualquer um funciona
+        for (j = 0; j<gradessize; j++){
+            printf("\t\tProva %d: %f\n", j+1, notas[i][j]);
+        }
+        // float *ptr; ptr = notas[i]; aprova(gradessize, ptr); // funciona
+        med(gradessize, notas[i]);
+        printf("\n----------------------------------\n\n");
+    }
+}
+
+float med(int size, float *notas){
+	int i;
+	float avg=0;
+	for (i = 0; i<size; i++){
+		avg = avg + notas[i];
+	}
+	avg = avg / 4;
+	status(avg);
+	// if (avg>=7){/* Isso deveria ser uma função separada */
+	// 	printf("Aprovado\n");
+	// }
+	// else if (avg>=5){
+	// 	printf("Recuperação\n");
+	// }
+	// else{
+	// 	printf("Reprovado\n");
+	// }
+    return avg; // preciso da média do aluno fora da função
+}
+
+int status(float nota){
+    if (nota>=7){
+		printf("Aprovado\n");
+	}
+	else if (nota>=5){
+		printf("Recuperação\n");
+	}
+	else{
+		printf("Reprovado\n");
+	}
+}
+
+int sort(int size, float *array, int *order){
+
+    /* Bubble Sort                   *
+        Ordena um array e um vetor   *
+        ordem com a correspondência  *
+        com a ordem original         */
+
+    int aux, i, j;
+
+    for (i = 0; i<size; i++){
+        order[i] = i;
+    }
+
+    for(i = 0; i<size-1; i++){
+        for(j = 0; j<size-1; j++){
+            if(array[j]>array[j+1]){
+                aux = array[j];
+                array[j] = array[j+1];
+                array[j+1] = aux;
+                aux = order[j];
+                order[j] = order[j+1];
+                order[j+1] = aux;
+            }
+        }
+    }
+}
