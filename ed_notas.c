@@ -65,36 +65,58 @@ int main(){
         medias[i] = med(tamanhonota, notas[i]);
     }
     printf("\nFim.\n\n");
-
+    
     /* Ordenar notas em ordem crescente */
     int ordem[cadastros]; // vetor com valores de 0 até cadastros
     sort(cadastros, medias, ordem);
 
-    /* Menu (por fazer) */
-    printf("\n----------------------------------\n\n");
+    /* Menu */
+    int opcao; // deve estar definido fora da função, porque do-while é um while
+    do{
+        printf("\n----------------------------------\n\n");
+        printf("1. Mostrar dados do cadastro\n2. Mostrar alunos em ordem decrescente de notas\n3. Mostrar alunos em ordem crescente de notas\n4. Sair\n\n");
+        scanf("%d", &opcao);
+        while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
+        switch(opcao){
 
-    /* Display dados do cadastro +status na ordem do cadastro */
-    put(cadastros, tamanhonome, nomes, tamanhonota, notas);
-    /* Ordem crescente de notas */
-    for (i = 0; i<cadastros; i++){
-        printf("Aluno: %s\nNotas:", nomes[ordem[i]]); // A string já contém \n
-        status(medias[i]); // array medias já está ordenado
-        printf("\tMédia total: %f\n\n", medias[i]);
-        for (j = 0; j<tamanhonota; j++){
-            printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+        case 1:
+            /* Display dados do cadastro +status na ordem do cadastro */
+            put(cadastros, tamanhonome, nomes, tamanhonota, notas);
+            break;
+
+        case 2:
+            /* Ordem decrescente de notas */
+            for (i = cadastros-1; i>=0; i--){
+                printf("\n----------------------------------\n\n");
+                printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]);
+                status(medias[i]);
+                printf("\tMédia total: %f\n\n", medias[i]);
+                for (j = 0; j<tamanhonota; j++){
+                    printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+                }
+            }
+            break;
+
+        case 3:
+            /* Ordem crescente de notas */
+            for (i = 0; i<cadastros; i++){
+                printf("\n----------------------------------\n\n");
+                printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]); // A string já contém \n
+                status(medias[i]); // array medias já está ordenado
+                printf("\tMédia total: %f\n\n", medias[i]);
+                for (j = 0; j<tamanhonota; j++){
+                    printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+                }
+            }
+            break;
+
+        case 4:
+            printf("Saindo do programa! (Todos os dados serão perdidos)\n");
+            break;
+        default:
+            printf("Opção inválida!\n");
         }
-        printf("\n----------------------------------\n\n");
-    }
-    /* Ordem decrescente de notas */
-    for (i = cadastros; i>0; i--){
-        printf("Aluno: %s\nNotas:", nomes[ordem[i]]);
-        status(medias[i]);
-        printf("\tMédia total: %f\n\n", medias[i]);
-        for (j = 0; j<tamanhonota; j++){
-            printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
-        }
-        printf("\n----------------------------------\n\n");
-    }
+    }while(opcao != 4);
 
     return 0;
 }
@@ -131,6 +153,7 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
 int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, float (*notas)[gradessize]){
     int i, j;
     for (i = 0; i<students; i++){
+        printf("\n----------------------------------\n\n");
         printf("Aluno: %s\nNotas:", *(nomes + i)); // A string já contém \n
         //fputs(nomes[i], stdout); // Qualquer um funciona
         for (j = 0; j<gradessize; j++){
@@ -138,7 +161,6 @@ int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, fl
         }
         // float *ptr; ptr = notas[i]; aprova(gradessize, ptr); // funciona
         med(gradessize, notas[i]);
-        printf("\n----------------------------------\n\n");
     }
 }
 
