@@ -38,8 +38,8 @@ int main(){
     printf("Alocando memória para %d cadastros...\n\n", alunos);
 
     // Variable length arrays (may not be initialized in declaration)
-    char nomes[alunos][20];
-    float notas[alunos][4];
+    char nomes[alunos][50]; // nome máximo: 50 caracteres
+    float notas[alunos][4]; // notas de 4 provas
     float medias[alunos];
     
     //printf("Tamanho de nome %lu\n", sizeof(nomes));//mostra memória alocada em bytes
@@ -88,6 +88,7 @@ int main(){
             /* Ordem decrescente de notas */
             for (i = cadastros-1; i>=0; i--){
                 printf("\n----------------------------------\n\n");
+                printf("Ranking: %d lugar\n", cadastros-i);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]);
                 status(medias[i]);
                 printf("\tMédia total: %f\n\n", medias[i]);
@@ -101,6 +102,7 @@ int main(){
             /* Ordem crescente de notas */
             for (i = 0; i<cadastros; i++){
                 printf("\n----------------------------------\n\n");
+                printf("Ranking: %d lugar\n", cadastros-i);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]); // A string já contém \n
                 status(medias[i]); // array medias já está ordenado
                 printf("\tMédia total: %f\n\n", medias[i]);
@@ -129,9 +131,12 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
     printf("\nCadastro de aluno");
     for (i = 0; i<students; i++){
         printf("\n--------------------------------------------------------------------\n");
-        printf("Nome do aluno (pressione ENTER para cancelar a ação): ");
-        //while (getchar() != '\n'); // limpar buffer antes de fgets e strcmp (fgets acha \n deixado no buffer de entrada por scanf)
-        fgets(nomes[i], namesize, stdin); /* VERIFICAÇÃO DE VALIDADE */
+        printf("Nome do aluno (máx. 50 caracteres, pressione ENTER para cancelar a ação): ");
+        /* limpar buffer antes de fgets e strcmp (fgets acha \n deixado no
+            buffer de entrada por scanf): usando while (getchar() != '\n'); */
+        fgets(nomes[i], namesize, stdin);
+        
+        /* VERIFICAÇÃO DE VALIDADE */
         if (!strcmp(nomes[i], "\n")){ /* strcmp retorna 0 se igual,    *
                                          e 0 é falso, então negar para *
                                          verificação de equivalência   */
@@ -141,7 +146,9 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
             printf("Nota do %d bimestre: ", j+1);
             readsuccess = scanf("%f", &notas[i][j]);
             while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
-            if (!readsuccess){
+
+            // verificação de leitura válida e bem sucedida
+            if (!readsuccess || notas[i][j] < 0 || notas[i][j] > 10){
                 printf("Valor inválido! Digite novamente\n");
                 j--;
             }
