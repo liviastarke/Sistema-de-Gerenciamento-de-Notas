@@ -13,10 +13,10 @@
 #include <string.h>
 
 /* Preenche os arrays com os dados de cadastro */
-int get(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]);
+int get(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize], int *matricula);
 
 /* Mostra todos os dados cadastrados */
-int put(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]);
+int put(int size, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize], int *matricula);
 
 /* Calcula média e aprovações */
 float med(int size, float *notas);
@@ -41,6 +41,7 @@ int main(){
     char nomes[alunos][50]; // nome máximo: 50 caracteres
     float notas[alunos][4]; // notas de 4 provas
     float medias[alunos];
+    int matricula[alunos]; // número de matrícula
     
     //printf("Tamanho de nome %lu\n", sizeof(nomes));//mostra memória alocada em bytes
     int i, j;
@@ -50,7 +51,7 @@ int main(){
     int tamanhonome = sizeof(nomes[0]);
 
     /* Cadastro */
-    cadastros = get(alunos, tamanhonome, nomes, tamanhonota, notas);
+    cadastros = get(alunos, tamanhonome, nomes, tamanhonota, notas, matricula);
     if (cadastros == -1){
         /* Se return -1 em get, todo o espaço disponível foi utilizado */
         printf("\nOoops, parece que seu espaço de memória acabou.\n"); //Gostaria de alocar mais espaço?
@@ -81,14 +82,15 @@ int main(){
 
         case 1:
             /* Display dados do cadastro +status na ordem do cadastro */
-            put(cadastros, tamanhonome, nomes, tamanhonota, notas);
+            put(cadastros, tamanhonome, nomes, tamanhonota, notas, matricula);
             break;
 
         case 2:
             /* Ordem decrescente de notas */
             for (i = cadastros-1; i>=0; i--){
                 printf("\n----------------------------------\n\n");
-                printf("Ranking: %d lugar\n", cadastros-i);
+                printf("Ranking: %d lugar\t\t", cadastros-i);
+                printf("Número da matrícula: %d\n", matricula[ordem[i]]);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]);
                 status(medias[i]);
                 printf("\tMédia total: %.2f\n\n", medias[i]);
@@ -102,7 +104,8 @@ int main(){
             /* Ordem crescente de notas */
             for (i = 0; i<cadastros; i++){
                 printf("\n----------------------------------\n\n");
-                printf("Ranking: %d lugar\n", cadastros-i);
+                printf("Ranking: %d lugar\t\t", cadastros-i);
+                printf("Número da matrícula: %d\n", matricula[ordem[i]]);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]); // A string já contém \n
                 status(medias[i]); // array medias já está ordenado
                 printf("\tMédia total: %.2f\n\n", medias[i]);
@@ -124,6 +127,7 @@ int main(){
             
             // MAIOR NOTA
             printf("Maior nota: Aluno %s\t\tMédia %.2f\n", nomes[maior], medias[cadastros-1]);
+            printf("\t\tNúmero da matrícula: %d\n", matricula[maior]);
             for(i = 0; i < 4; i++){
                 printf("\t\tProva %d: %.2f\n", i, notas[maior][i]);
             }
@@ -131,6 +135,7 @@ int main(){
 
             // MENOR NOTA
             printf("Menor nota: Aluno %s\t\tMédia %.2f\n", nomes[menor], medias[0]);
+            printf("\t\tNúmero da matrícula: %d\n", matricula[menor]);
             for(i = 0; i < 4; i++){
                 printf("\t\tProva %d: %.2f\n", i, notas[menor][i]);
             }
@@ -153,13 +158,15 @@ int main(){
 }
 
 
-int get(int students, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize]){
+int get(int students, int namesize, char (*nomes)[namesize], int gradessize, float (*notas)[gradessize], int *matricula){
     int readsuccess, ch, i, j;
 
     // Loop para cadastrar alunos
     printf("\nCadastro de aluno");
     for (i = 0; i<students; i++){
         printf("\n--------------------------------------------------------------------\n");
+
+        /* Nome */
         printf("Nome do aluno (máx. 50 caracteres, pressione ENTER para cancelar a ação): ");
         /* limpar buffer antes de fgets e strcmp (fgets acha \n deixado no
             buffer de entrada por scanf): usando while (getchar() != '\n'); */
@@ -171,6 +178,13 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
                                          verificação de equivalência   */
             return i; /*return quebra o loop*/
         }
+
+        /* Número de Matrícula */
+        printf("Número de matrícula: ");
+        scanf("%d", &matricula[i]);
+        while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
+
+        /* Notas */
         for (j = 0; j<gradessize; j++){
             printf("Nota do %d bimestre: ", j+1);
             readsuccess = scanf("%f", &notas[i][j]);
@@ -186,10 +200,11 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
     return -1; /*-1 significa que chegou ao fim do espaço disponível*/
 }
 
-int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, float (*notas)[gradessize]){
+int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, float (*notas)[gradessize], int *matricula){
     int i, j;
     for (i = 0; i<students; i++){
         printf("\n----------------------------------\n\n");
+        printf("Matrícula número %d\n", matricula[i]);
         printf("Aluno: %s\nNotas:", *(nomes + i)); // A string já contém \n
         //fputs(nomes[i], stdout); // Qualquer um funciona
         for (j = 0; j<gradessize; j++){
