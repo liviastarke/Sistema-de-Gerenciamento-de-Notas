@@ -71,10 +71,10 @@ int main(){
     sort(cadastros, medias, ordem);
 
     /* Menu */
-    int opcao; // deve estar definido fora da função, porque do-while é um while
+    int opcao; // deve estar definido fora da função
     do{
         printf("\n----------------------------------\n\n");
-        printf("1. Mostrar dados do cadastro\n2. Mostrar alunos em ordem decrescente de notas\n3. Mostrar alunos em ordem crescente de notas\n4. Sair\n\n");
+        printf("1. Mostrar dados do cadastro\n2. Mostrar alunos em ordem decrescente de notas\n3. Mostrar alunos em ordem crescente de notas\n4. Estatísticas da turma\n5. Sair\n\n");
         scanf("%d", &opcao);
         while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
         switch(opcao){
@@ -91,9 +91,9 @@ int main(){
                 printf("Ranking: %d lugar\n", cadastros-i);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]);
                 status(medias[i]);
-                printf("\tMédia total: %f\n\n", medias[i]);
+                printf("\tMédia total: %.2f\n\n", medias[i]);
                 for (j = 0; j<tamanhonota; j++){
-                    printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+                    printf("\t\tProva %d: %.2f\n", j+1, notas[ordem[i]][j]);
                 }
             }
             break;
@@ -105,20 +105,49 @@ int main(){
                 printf("Ranking: %d lugar\n", cadastros-i);
                 printf("Aluno: %s\nNotas:\t", nomes[ordem[i]]); // A string já contém \n
                 status(medias[i]); // array medias já está ordenado
-                printf("\tMédia total: %f\n\n", medias[i]);
+                printf("\tMédia total: %.2f\n\n", medias[i]);
                 for (j = 0; j<tamanhonota; j++){
-                    printf("\t\tProva %d: %f\n", j+1, notas[ordem[i]][j]);
+                    printf("\t\tProva %d: %.2f\n", j+1, notas[ordem[i]][j]);
                 }
             }
             break;
 
         case 4:
+            /* Estatísticas da turma */
+            int menor = ordem[0]; // índice correspondente ao aluno com a menor nota
+            int maior = ordem[cadastros-1]; // índice maior nota
+            float mediaTurma = 0; // média das médias
+            for(i = 0; i < cadastros; i++){
+                mediaTurma += medias[i];
+            }
+            mediaTurma /= cadastros; // mediaTurma = mediaTurma / cadastros;
+            
+            // MAIOR NOTA
+            printf("Maior nota: Aluno %s\t\tMédia %.2f\n", nomes[maior], medias[cadastros-1]);
+            for(i = 0; i < 4; i++){
+                printf("\t\tProva %d: %.2f\n", i, notas[maior][i]);
+            }
+            printf("\n");
+
+            // MENOR NOTA
+            printf("Menor nota: Aluno %s\t\tMédia %.2f\n", nomes[menor], medias[0]);
+            for(i = 0; i < 4; i++){
+                printf("\t\tProva %d: %.2f\n", i, notas[menor][i]);
+            }
+            printf("\n");
+
+            // MÉDIA
+            printf("Média da turma: %.3f\n", mediaTurma);
+            break;
+
+        case 5:
             printf("Saindo do programa! (Todos os dados serão perdidos)\n");
             break;
+
         default:
             printf("Opção inválida!\n");
         }
-    }while(opcao != 4);
+    }while(opcao != 5);
 
     return 0;
 }
@@ -147,7 +176,7 @@ int get(int students, int namesize, char (*nomes)[namesize], int gradessize, flo
             readsuccess = scanf("%f", &notas[i][j]);
             while (ch=getchar() != '\n' && ch != EOF); // limpar buffer depois de scanf
 
-            // verificação de leitura válida e bem sucedida
+            // verificação de leitura bem sucedida e valor válido
             if (!readsuccess || notas[i][j] < 0 || notas[i][j] > 10){
                 printf("Valor inválido! Digite novamente\n");
                 j--;
@@ -164,30 +193,21 @@ int put(int students, int namesize, char (*nomes)[namesize],  int gradessize, fl
         printf("Aluno: %s\nNotas:", *(nomes + i)); // A string já contém \n
         //fputs(nomes[i], stdout); // Qualquer um funciona
         for (j = 0; j<gradessize; j++){
-            printf("\t\tProva %d: %f\n", j+1, notas[i][j]);
+            printf("\t\tProva %d: %.2f\n", j+1, notas[i][j]);
         }
         // float *ptr; ptr = notas[i]; aprova(gradessize, ptr); // funciona
-        med(gradessize, notas[i]);
+        med(gradessize, notas[i]); // calcula a média independentemente do array médias e chama status
     }
 }
 
 float med(int size, float *notas){
 	int i;
-	float avg=0;
+	float avg = 0.0;
 	for (i = 0; i<size; i++){
 		avg = avg + notas[i];
 	}
-	avg = avg / 4;
+	avg /= 4;
 	status(avg);
-	// if (avg>=7){/* Isso deveria ser uma função separada */
-	// 	printf("Aprovado\n");
-	// }
-	// else if (avg>=5){
-	// 	printf("Recuperação\n");
-	// }
-	// else{
-	// 	printf("Reprovado\n");
-	// }
     return avg; // preciso da média do aluno fora da função
 }
 
@@ -210,7 +230,8 @@ int sort(int size, float *array, int *order){
         ordem com a correspondência  *
         com a ordem original         */
 
-    int aux, i, j;
+    int ord_aux, i, j;
+    float aux; // para armazenar floats temporariamente (tipo int trunca)
 
     for (i = 0; i<size; i++){
         order[i] = i;
@@ -222,9 +243,9 @@ int sort(int size, float *array, int *order){
                 aux = array[j];
                 array[j] = array[j+1];
                 array[j+1] = aux;
-                aux = order[j];
+                ord_aux = order[j];
                 order[j] = order[j+1];
-                order[j+1] = aux;
+                order[j+1] = ord_aux;
             }
         }
     }
