@@ -1,3 +1,5 @@
+/* EXERCÍCIO: Imprimir frase em quadro de asteriscos */
+
 #include <stdio.h> /*fgets, fputs, printf, stdin, stdout estão definidos aqui*/
 #include <string.h> /* strcmp() está aqui */
 
@@ -9,7 +11,7 @@ int blnk_or_ast(int blank_or_asterisc);
 int tables(void);
 
 int main(void){
-    tables(); return 0;
+    // tables(); return 0;
     /*ler frase com fgets, imprimir com fputs*/
     char frase[51]/*50+\0 de fim de string*/;
     fputs("Escreva uma frase! (max. 50 caracteres, sem acentos, pode incluir pontuação e caracteres especiais) ", stdout);
@@ -46,6 +48,7 @@ int printastf(char* message){
 
     blnk_or_ast(BLANK);
     blnk_or_ast(ASTERISC);
+    printf("\n");
 
     return 0;
 }
