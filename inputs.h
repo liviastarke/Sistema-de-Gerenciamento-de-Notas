@@ -6,6 +6,7 @@
 int mfgets(char * buffer, int size){
     char c;
     int i = 0;
+    memset(buffer, 0, size); // zerar buffer
     while ((c = getchar()) != EOF){
         if (c == '\n' || i >= size){
             // if (i <= size-1){
@@ -13,7 +14,7 @@ int mfgets(char * buffer, int size){
             // }
             if (c != '\n') {
                 while(getchar() != '\n'); // limpar buffer, há um break antes de getchar consumir o '\n'
-                return 1; // erro é maior que o esperado
+                return 1; // erro: é maior que o esperado
             }
             break;
         }
