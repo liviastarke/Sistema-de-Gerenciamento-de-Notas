@@ -11,9 +11,36 @@ struct cell {
     int numNeighbors;
 };
 
-// muitos argumentos, voltar para calc neighbors se possível
-int check_interval(struct cell **cellmatrix, int size, int cell_i, int cell_j, int i_min, int i_max, int j_min, int j_max){
-    int neighbors = 0;
+struct coord {
+    int i;
+    int j;
+};
+
+/* @brief Dada uma localização no tabuleiro e seu tamanho (int location e int boardsize),
+    checa o intervalo de valores válidos dentro dos limites do tabuleiro em uma dimensão
+    em relação à localização da célula nos endereços de lower_bound e upper_bound       */
+void check_board_limits(int cell_location, int boardsize, int *lower_bound, int *upper_bound){
+    if (cell_location <= 0){
+        *lower_bound = 0;
+        *upper_bound = 1;
+    }
+    else if (cell_location >= boardsize-1){
+        *lower_bound = -1;
+        *upper_bound = 0;
+    }
+    else{
+        *lower_bound = -1;
+        *upper_bound = 1;
+    }
+}
+
+/* Calcula o número de células vizinhas com minas (inclui a própria célula) */
+int calc_neighbors(struct cell **cellmatrix, int size, int cell_i, int cell_j){
+    int neighbors = 0, i_min, i_max, j_min, j_max;
+
+    check_board_limits(cell_i, size, &i_min, &i_max);
+    check_board_limits(cell_j, size, &j_min, &j_max);
+
     for(int i = i_min; i <= i_max; i++){
         for(int j = j_min; j <= j_max; j++){
             if (cellmatrix[cell_i+i][cell_j+j].containsMine == 1){
@@ -24,47 +51,8 @@ int check_interval(struct cell **cellmatrix, int size, int cell_i, int cell_j, i
     return neighbors;
 }
 
-int calc_neighbors(struct cell **cellmatrix, int size, int cell_i, int cell_j){
-    // calcula números de células vizinhas com minas (incluindo a própria célula)
-    int i_min, i_max, j_min, j_max;
-    if (cell_i <= 0){ // código duplicado: passar para função
-        i_min = 0;
-        i_max = 1;
-    }
-    else if (cell_i >= size-1){
-        i_min = -1;
-        i_max = 0;
-    }
-    else{
-        i_min = -1;
-        i_max = 1;
-    }
-
-    if (cell_j <= 0){
-        j_min = 0;
-        j_max = 1;
-    }
-    else if (cell_j >= size-1){
-        j_min = -1;
-        j_max = 0;
-    }
-    else{
-        j_min = -1;
-        j_max = 1;
-    }
-
-    return check_interval(cellmatrix, size, cell_i, cell_j, i_min, i_max, j_min, j_max);
-    // for(int i = -1; i <= 1; i++){
-    //     for(int j = -1; j <= 1; j++){
-    //         if (cellmatrix[cell_i+i][cell_j+j].containsMine == 1){ // não pode ser assim, sai do limite do tabuleiro
-    //             neighbors++;
-    //         }
-    //     }
-    // }
-}
-
+/* Gera aleatorio entre 1 e 0, com uma probabilidade maior de 0 */
 int getrand(){
-    // gera aleatorio entre 1 e 0, com uma probabilidade maior de 0
 	unsigned int rd = random();
     rd *= random();
     rd %= 2; // 1 se ímpar e 0 se par
@@ -74,26 +62,51 @@ int getrand(){
 void init_cell(struct cell **cells, int size){
 	for(int i = 0; i < size; i++){
         for(int j = 0; j < size; j++){
-            cells[i][j].revealed = 0; // all hidden
+            cells[i][j].revealed = 0; // 0 for all hidden
             cells[i][j].containsMine = getrand();
-            cells[i][j].numNeighbors = calc_neighbors(cells, size, i, j);
         }
 	}
+    cells[0][0].revealed = 1;       // mostrar célula inicial
+    cells[0][0].containsMine = 0;   // não explodir antes do jogo começar
+
+    // Calcular células vizinhas que contém minas só após colocar as minas nas células!
+    for(int i = 0; i < size; i++){
+        for(int j = 0; j < size; j++){
+            cells[i][j].numNeighbors = calc_neighbors(cells, size, i, j);
+        }
+    }
 }
 
-void print_board(struct cell **cells, int size){
+void display_neighbors(struct cell cell){
+    printf("Há %d minas perto de você\n", cell.numNeighbors);
+}
+
+/* @brief   @param cells tabuleiro (matriz de células)
+            @param size tamanho do tabuleiro
+            @param loc posição do jogador               */
+void print_board(struct cell **cells, int size, struct coord loc){
     for(int i = 0; i < size; i++){
         for(int j = 0; j < size; j++){
             printf(" ");
             if ((*(*(cells+i)+j)).revealed == 1){
-                printf("%d", cells[i][j].containsMine);
+                if (loc.i == i && loc.j == j){
+                    printf("🯅"); // player
+                }
+                else{
+                    if (cells[i][j].containsMine){
+                        printf("🯀"); // mine
+                    }
+                    else
+                        printf("🮮"); // safe square
+                }
             }
             else{
-                printf("#");
+                printf("🮿"); // hidden square
             }
         }
         printf("\n");
     }
+    display_neighbors(cells[loc.i][loc.j]);
 }
 
 void show_menu(){
@@ -103,25 +116,38 @@ void show_menu(){
     printf("3. Exibir instruções\n");
     printf("4. Sair\n");
 }
+void check_alloc_err(void *pointer){
+    if (pointer == NULL){
+        printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
+        exit(EXIT_FAILURE); // terminar o programa com erro
+    }
+}
 
 int jogo(int boardsize){
+
+    /* INICIALIZAÇÃO DO TABULEIRO */
     struct cell **board; // matriz de células
+
     board = (struct cell **) malloc(boardsize*sizeof(struct cell*));
+    check_alloc_err(board);
+
     for(int i = 0; i < boardsize; i++){
         board[i] = (struct cell *) malloc(boardsize*sizeof(struct cell));
+        check_alloc_err(board[i]); // checar erro a cada alocação
     }
-    
-    print_board(board, boardsize);
+
     init_cell(board, boardsize);
 
-    print_board(board, boardsize);
+    /* INICIALIZAÇÃO DO JOGADOR */
+    struct coord player = {0, 0};
+    print_board(board, boardsize, player);
 
     free(board);
     return 0;
 }
 
 int main(){
-    srandom(time(NULL)); // inicializar semente para números aleatórios
+    srandom(time(NULL)); // inicializar semente para geração de números aleatórios
     int option = 0; // inicialização garante que a condição do while seja verdadeira na primeira vez
     char buffer[6];
     printf("Bem vindo ao CAMPO MINADO\n\n");
