@@ -16,6 +16,9 @@ struct coord {
     int j;
 };
 
+
+/* FUNÇÕES DE INICIALIZAÇÃO E FUNCIONALIDADE DO TABULEIRO */
+
 /* @brief Dada uma localização no tabuleiro e seu tamanho (int location e int boardsize),
     checa o intervalo de valores válidos dentro dos limites do tabuleiro em uma dimensão
     em relação à localização da célula nos endereços de lower_bound e upper_bound       */
@@ -89,15 +92,16 @@ void print_board(struct cell **cells, int size, struct coord loc){
         for(int j = 0; j < size; j++){
             printf(" ");
             if ((*(*(cells+i)+j)).revealed == 1){
-                if (loc.i == i && loc.j == j){
-                    printf("🯅"); // player
-                }
-                else{
-                    if (cells[i][j].containsMine){
-                        printf("🯀"); // mine
+                if (cells[i][j].containsMine){
+                        printf("🯀"); // mine (highest priority)
                     }
-                    else
-                        printf("🮮"); // safe square
+                else{
+                    if (loc.i == i && loc.j == j){
+                        printf("🯅"); // player
+                    }
+                    else{
+                        printf("🮮"); // safe square (only if not mine and not player)
+                    }
                 }
             }
             else{
@@ -109,6 +113,32 @@ void print_board(struct cell **cells, int size, struct coord loc){
     display_neighbors(cells[loc.i][loc.j]);
 }
 
+int move(struct coord *entity){
+    char direction = wasd_get(); // return w, a, s or d. Insistir se não for válido
+    switch (direction) // é preciso checar a direção aqui com check_board_limits
+    {
+    case 'w':
+        entity->i--;
+        break;
+
+    case 's':
+        entity->i++;
+        break;
+
+    case 'a':
+        entity->j--;
+        break;
+
+    case 'd':
+        entity->j++;
+        break;
+
+    default:
+        break;
+    }
+}
+
+/* FUNÇÕES GERAIS */
 void show_menu(){
     printf("Selecione uma opção:\n");
     printf("1. Iniciar novo jogo\n");
@@ -136,11 +166,35 @@ int jogo(int boardsize){
         check_alloc_err(board[i]); // checar erro a cada alocação
     }
 
+    struct coord init = {0, 0}; // célula de início
+    struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
+
     init_cell(board, boardsize);
 
     /* INICIALIZAÇÃO DO JOGADOR */
-    struct coord player = {0, 0};
+    struct coord player = init;
+    int explode = 0, win = 0;
+
     print_board(board, boardsize, player);
+
+    /* GAME LOOP */
+    while (!explode && !win){
+        move(&player);                                      // mover
+        board[player.i][player.j].revealed = 1;             // revelar célula
+        explode = board[player.i][player.j].containsMine;   // explodir
+        if (player.i == goal.i && player.j == goal.j){      // ganhar
+            win = 1;
+        }
+        print_board(board, boardsize, player); // refresh
+    }
+    
+    print_board(board, boardsize, player);
+    if (win){
+        printf("Você venceu!\n");
+    }
+    else{
+        printf("Você morreu!\n");
+    }
 
     free(board);
     return 0;

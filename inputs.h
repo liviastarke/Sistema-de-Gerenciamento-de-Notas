@@ -23,4 +23,21 @@ int mfgets(char * buffer, int size){
     }
     return 0;
 }
+
+char wasd_get(void){
+    char c;
+    printf("Tecle wasd e então ENTER para mover: ");
+    while((c = getchar()) != EOF){
+        if(c != 'w' && c != 'a' && c != 's' && c != 'd'){
+            printf("Por favor tecle wasd para mover.\n");
+            while(getchar() != '\n'); // limpar buffer
+        }
+        else{
+            while(getchar() != '\n'); // limpar buffer
+            return c;
+        }
+    }
+    return EOF;
+}
+
 #endif
