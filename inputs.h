@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-int mfgets(char * buffer, int size){
+int mfgets(char * buffer, int size){ // útil para parsing de entrada de caracteres
     char c;
     int i = 0;
     memset(buffer, 0, size); // zerar buffer
@@ -24,7 +24,7 @@ int mfgets(char * buffer, int size){
     return 0;
 }
 
-char wasd_get(void){
+char wasd_get(void){ // útil para movimentação em jogos
     char c;
     printf("Tecle wasd e então ENTER para mover: ");
     while((c = getchar()) != EOF){

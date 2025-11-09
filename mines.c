@@ -113,24 +113,28 @@ void print_board(struct cell **cells, int size, struct coord loc){
     display_neighbors(cells[loc.i][loc.j]);
 }
 
-int move(struct coord *entity){
+int move(struct coord *entity, int boardsize){
     char direction = wasd_get(); // return w, a, s or d. Insistir se não for válido
+
+    struct coord decrement, increment;
+    check_board_limits(entity->i, boardsize, &decrement.i, &increment.i);
+    check_board_limits(entity->j, boardsize, &decrement.j, &increment.j);
     switch (direction) // é preciso checar a direção aqui com check_board_limits
     {
     case 'w':
-        entity->i--;
+        entity->i += decrement.i;
         break;
 
     case 's':
-        entity->i++;
+        entity->i += increment.i;
         break;
 
     case 'a':
-        entity->j--;
+        entity->j += decrement.j;
         break;
 
     case 'd':
-        entity->j++;
+        entity->j += increment.j;
         break;
 
     default:
@@ -179,7 +183,7 @@ int jogo(int boardsize){
 
     /* GAME LOOP */
     while (!explode && !win){
-        move(&player);                                      // mover
+        move(&player, boardsize);                           // mover
         board[player.i][player.j].revealed = 1;             // revelar célula
         explode = board[player.i][player.j].containsMine;   // explodir
         if (player.i == goal.i && player.j == goal.j){      // ganhar
@@ -187,14 +191,21 @@ int jogo(int boardsize){
         }
         print_board(board, boardsize, player); // refresh
     }
-    
-    print_board(board, boardsize, player);
+
     if (win){
         printf("Você venceu!\n");
     }
     else{
         printf("Você morreu!\n");
     }
+
+    /* REVEAL ALL CELLS */
+    for (int i = 0; i < boardsize; i++){
+        for (int j = 0; j < boardsize; j++){
+            board[i][j].revealed = 1;
+        }
+    }
+    print_board(board, boardsize, player);
 
     free(board);
     return 0;
