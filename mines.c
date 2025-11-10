@@ -16,6 +16,68 @@ struct coord {
     int j;
 };
 
+/* FUNÇÕES DE SALVAMENTO */
+
+int save(struct cell **board, int boardsize, struct coord *playerPos){
+	FILE* file;
+	file = fopen("save.mines", "w"); 
+	if (file == NULL){
+		printf("Não foi possível salvar o jogo atual!\n");
+        return EXIT_FAILURE;
+    }
+
+	/* Escrever no arquivo */
+    int itenswritten = fwrite(&boardsize, sizeof(int), 1, file);
+    if(itenswritten != (1)){
+        printf("Não foi possível gravar o arquivo!\n");
+        return EXIT_FAILURE; // EXIT_FAILURE = 1
+    }
+
+    for(int i = 0; i < boardsize; i++){
+        itenswritten = fwrite(board[i], sizeof(struct cell), boardsize, file);
+        if(itenswritten != (boardsize)){
+            printf("Não foi possível gravar o arquivo!\n");
+            return EXIT_FAILURE; // EXIT_FAILURE = 1
+        }
+    }
+
+    itenswritten = fwrite(playerPos, sizeof(struct coord), 1, file);
+    if(itenswritten != (1)){
+        printf("Não foi possível gravar o arquivo!\n");
+        return EXIT_FAILURE; // EXIT_FAILURE = 1
+    }
+
+	/* Fechar o arquivo */
+	if(fclose(file) == EOF){
+        printf("Foi detectado um erro, o arquivo pode não ter sido salvo corretamente.\n");
+		return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS; // EXIT_SUCCESS = 0
+}
+
+int load_save(struct cell **board, int boardsize, struct coord *playerPos){
+	FILE* file;
+	file = fopen("save.mines", "r"); 
+	if (file == NULL){
+		printf("Não foi possível carregar o jogo salvo, verifique se o arquivo existe.\n");
+        return EXIT_FAILURE;
+    }
+
+	/* Ler o arquivo */
+    int itensread = fread(board, sizeof(struct cell), boardsize*boardsize, file);
+	if(itensread != (boardsize*boardsize)){
+		printf("Não foi possível ler o arquivo!\n"); // CORRIGIR
+		return EXIT_FAILURE; // EXIT_FAILURE = 1
+	}
+
+	/* Fechar o arquivo */
+	if(fclose(file) == EOF){
+        printf("Foi detectado um erro, o arquivo pode não ter sido fechado corretamente.\n");
+		return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS; // EXIT_SUCCESS = 0
+}
+
 
 /* FUNÇÕES DE INICIALIZAÇÃO E FUNCIONALIDADE DO TABULEIRO */
 
@@ -113,8 +175,8 @@ void print_board(struct cell **cells, int size, struct coord loc){
     display_neighbors(cells[loc.i][loc.j]);
 }
 
-int move(struct coord *entity, int boardsize){
-    char direction = wasd_get(); // return w, a, s or d. Insistir se não for válido
+int move(struct coord *entity, struct cell **board, int boardsize){
+    char direction = wasdg_get(); // return w, a, s or d. Insistir se não for válido
 
     struct coord decrement, increment;
     check_board_limits(entity->i, boardsize, &decrement.i, &increment.i);
@@ -137,6 +199,10 @@ int move(struct coord *entity, int boardsize){
         entity->j += increment.j;
         break;
 
+    case 'g':
+        save(board, boardsize, entity); // save vai precisar de player e board...
+        break;
+
     default:
         break;
     }
@@ -157,7 +223,7 @@ void check_alloc_err(void *pointer){
     }
 }
 
-int jogo(int boardsize){
+int new_game(int boardsize){
 
     /* INICIALIZAÇÃO DO TABULEIRO */
     struct cell **board; // matriz de células
@@ -182,18 +248,19 @@ int jogo(int boardsize){
     print_board(board, boardsize, player);
 
     /* GAME LOOP */
+    atexit(reset_term_mode);
     while (!explode && !win){
-        move(&player, boardsize);                           // mover
+        move(&player, board, boardsize);                    // mover
         board[player.i][player.j].revealed = 1;             // revelar célula
         explode = board[player.i][player.j].containsMine;   // explodir
         if (player.i == goal.i && player.j == goal.j){      // ganhar
             win = 1;
         }
-        print_board(board, boardsize, player); // refresh
+        print_board(board, boardsize, player);              // refresh
     }
 
     if (win){
-        printf("Você venceu!\n");
+        printf("Você venceu!\n"); // se você vencer e explodir, é uma vitória
     }
     else{
         printf("Você morreu!\n");
@@ -239,11 +306,12 @@ int main(){
                 printf("Valor inválido! Voltando ao menu principal...\n");
                 continue;
             }
-            jogo(option);
+            new_game(option);
             break;
         
         case 2:
             printf("2");
+            // load_save();
             break;
         
         case 3:
