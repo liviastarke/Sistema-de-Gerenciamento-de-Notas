@@ -4,18 +4,26 @@
 #include <string.h> // string operations
 #include <unistd.h> // sleep
 #include "inputs.h" // incluindo meu próprio header file
+#include "mines.h"
 
-struct cell {
-    int containsMine;
-    int revealed;
-    int numNeighbors;
-};
 
-struct coord {
-    int i;
-    int j;
-};
+void check_alloc_err(void *pointer){
+    if (pointer == NULL){
+        printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
+        exit(EXIT_FAILURE); // terminar o programa com erro
+    }
+}
 
+struct cell **alloc_board(int boardsize){
+    struct cell **ptr = (struct cell **) malloc(boardsize*sizeof(struct cell*)); 
+    check_alloc_err(ptr);
+
+    for(int i = 0; i < boardsize; i++){
+        ptr[i] = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
+        check_alloc_err(ptr[i]); // checar erro a cada alocação
+    }
+    return ptr;
+}
 /* FUNÇÕES DE SALVAMENTO */
 
 int save(struct cell **board, int boardsize, struct coord *playerPos){
@@ -55,7 +63,7 @@ int save(struct cell **board, int boardsize, struct coord *playerPos){
     return EXIT_SUCCESS; // EXIT_SUCCESS = 0
 }
 
-int load_save(struct cell **board, int boardsize, struct coord *playerPos){
+int load_save(){
 	FILE* file;
 	file = fopen("save.mines", "r"); 
 	if (file == NULL){
@@ -64,9 +72,34 @@ int load_save(struct cell **board, int boardsize, struct coord *playerPos){
     }
 
 	/* Ler o arquivo */
-    int itensread = fread(board, sizeof(struct cell), boardsize*boardsize, file);
-	if(itensread != (boardsize*boardsize)){
-		printf("Não foi possível ler o arquivo!\n"); // CORRIGIR
+    int boardsize;
+    struct cell **board;
+    struct coord playerPos;
+
+    int itensread = fread(&boardsize, sizeof(int), 1, file);
+    if(itensread != 1){
+		printf("Não foi possível ler o arquivo!\n");
+		return EXIT_FAILURE; // EXIT_FAILURE = 1
+	}
+
+    board = alloc_board(boardsize);
+
+    for(int i = 0; i < boardsize; i++){
+        itensread = fread(board[i], sizeof(struct cell), boardsize, file);
+        if(itensread != (boardsize)){
+            printf("Não foi possível ler o arquivo!\n");
+		    return EXIT_FAILURE; // EXIT_FAILURE = 1
+        }
+    }
+    // fread(board, sizeof(struct cell), boardsize*boardsize, file);
+	// if(itensread != (boardsize*boardsize)){
+	// 	printf("Não foi possível ler o arquivo!\n");
+	// 	return EXIT_FAILURE; // EXIT_FAILURE = 1
+	// }
+
+    itensread = fread(&playerPos, sizeof(struct coord), 1, file);
+	if(itensread != 1){
+		printf("Não foi possível ler o arquivo!\n");
 		return EXIT_FAILURE; // EXIT_FAILURE = 1
 	}
 
@@ -75,6 +108,9 @@ int load_save(struct cell **board, int boardsize, struct coord *playerPos){
         printf("Foi detectado um erro, o arquivo pode não ter sido fechado corretamente.\n");
 		return EXIT_FAILURE;
     }
+
+    jogo(board, boardsize, playerPos);
+
     return EXIT_SUCCESS; // EXIT_SUCCESS = 0
 }
 
@@ -216,39 +252,68 @@ void show_menu(){
     printf("3. Exibir instruções\n");
     printf("4. Sair\n");
 }
-void check_alloc_err(void *pointer){
-    if (pointer == NULL){
-        printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
-        exit(EXIT_FAILURE); // terminar o programa com erro
-    }
-}
+// void check_alloc_err(void *pointer){
+//     if (pointer == NULL){
+//         printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
+//         exit(EXIT_FAILURE); // terminar o programa com erro
+//     }
+// }
+
+// /* ptr é um ponteiro para board, que deve receber o ponteiro
+// para a região de memória alocada para os ponteiros de cada linha do tabuleiro. */
+// // void alloc_board(struct cell ***ptr, int boardsize){
+// //     *(ptr) = (struct cell **) malloc(boardsize*sizeof(struct cell*)); // *(ptr) = board da outra função
+// //     check_alloc_err(*(ptr));
+
+// //     for(int i = 0; i < boardsize; i++){
+// //         *(*(ptr)+i) = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
+// //         check_alloc_err(*(*(ptr)+i)); // checar erro a cada alocação
+// //     }
+// // }
+
+// struct cell **alloc_board(int boardsize){
+//     struct cell **ptr = (struct cell **) malloc(boardsize*sizeof(struct cell*)); 
+//     check_alloc_err(ptr);
+
+//     for(int i = 0; i < boardsize; i++){
+//         ptr[i] = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
+//         check_alloc_err(ptr[i]); // checar erro a cada alocação
+//     }
+//     return ptr;
+// }
+
 
 int new_game(int boardsize){
 
     /* INICIALIZAÇÃO DO TABULEIRO */
     struct cell **board; // matriz de células
+    board = alloc_board(boardsize);
 
-    board = (struct cell **) malloc(boardsize*sizeof(struct cell*));
-    check_alloc_err(board);
+    // board = (struct cell **) malloc(boardsize*sizeof(struct cell*));
+    // check_alloc_err(board);
 
-    for(int i = 0; i < boardsize; i++){
-        board[i] = (struct cell *) malloc(boardsize*sizeof(struct cell));
-        check_alloc_err(board[i]); // checar erro a cada alocação
-    }
-
-    struct coord init = {0, 0}; // célula de início
-    struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
+    // for(int i = 0; i < boardsize; i++){
+    //     board[i] = (struct cell *) malloc(boardsize*sizeof(struct cell));
+    //     check_alloc_err(board[i]); // checar erro a cada alocação
+    // }
 
     init_cell(board, boardsize);
 
     /* INICIALIZAÇÃO DO JOGADOR */
+    struct coord init = {0, 0}; // célula de início
     struct coord player = init;
+    jogo(board, boardsize, player);
+}
+
+int jogo(struct cell **board, int boardsize, struct coord player){
+    struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
+
     int explode = 0, win = 0;
 
     print_board(board, boardsize, player);
 
     /* GAME LOOP */
-    atexit(reset_term_mode);
+    atexit(reset_term_mode); // para voltar ao modo canônico caso o programa seja terminado no meio do wasg_get(), não sei se é realmente necessário
     while (!explode && !win){
         move(&player, board, boardsize);                    // mover
         board[player.i][player.j].revealed = 1;             // revelar célula
@@ -310,8 +375,7 @@ int main(){
             break;
         
         case 2:
-            printf("2");
-            // load_save();
+            load_save();
             break;
         
         case 3:
