@@ -1,5 +1,5 @@
-#ifndef __mines_h__
-#define __mines_h__ 1
+#ifndef __MINES_H__
+#define __MINES_H__
 
 struct cell {
     int containsMine;
@@ -12,7 +12,33 @@ struct coord {
     int j;
 };
 
-int jogo(struct cell **, int, struct coord);
+/* ALOCAÇÃO DINÂMICA */
+
 void check_alloc_err(void *);
-struct cell **alloc_board(int);
+struct cell **alloc_board(int size);
+
+/* JOGO E SALVAMENTO */
+
+int  new_game(int boardsize);
+int  jogo(struct cell **board, int boardsize, struct coord  player);
+int  save(struct cell **board, int boardsize, struct coord *player);
+int  load_save(void);
+
+/* INICIALIZAÇÃO DO TABULEIRO */
+
+void check_board_limits(int cell_location, int boardsize, int *lower_bound, int *upper_bound);
+int  calc_neighbors(struct cell **board, int boardsize, int cell_i, int cell_j);
+int  getrand(void);
+void init_cell(struct cell **board, int boardsize);
+
+/* MOSTRAR TABULEIRO */
+
+void display_neighbors(struct cell cell);
+void print_board(struct cell **board, int boardsize, struct coord player);
+
+/* INTERAÇÃO COM O USUÁRIO */
+
+void show_menu(void);
+int  move(struct coord *entity, struct cell **board, int boardsize);
+
 #endif

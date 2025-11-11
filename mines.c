@@ -4,26 +4,8 @@
 #include <string.h> // string operations
 #include <unistd.h> // sleep
 #include "inputs.h" // incluindo meu próprio header file
-#include "mines.h"
+#include "mines.h"  // declarações das funções para não precisar colocá-las em ordem
 
-
-void check_alloc_err(void *pointer){
-    if (pointer == NULL){
-        printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
-        exit(EXIT_FAILURE); // terminar o programa com erro
-    }
-}
-
-struct cell **alloc_board(int boardsize){
-    struct cell **ptr = (struct cell **) malloc(boardsize*sizeof(struct cell*)); 
-    check_alloc_err(ptr);
-
-    for(int i = 0; i < boardsize; i++){
-        ptr[i] = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
-        check_alloc_err(ptr[i]); // checar erro a cada alocação
-    }
-    return ptr;
-}
 /* FUNÇÕES DE SALVAMENTO */
 
 int save(struct cell **board, int boardsize, struct coord *playerPos){
@@ -91,11 +73,6 @@ int load_save(){
 		    return EXIT_FAILURE; // EXIT_FAILURE = 1
         }
     }
-    // fread(board, sizeof(struct cell), boardsize*boardsize, file);
-	// if(itensread != (boardsize*boardsize)){
-	// 	printf("Não foi possível ler o arquivo!\n");
-	// 	return EXIT_FAILURE; // EXIT_FAILURE = 1
-	// }
 
     itensread = fread(&playerPos, sizeof(struct coord), 1, file);
 	if(itensread != 1){
@@ -167,8 +144,10 @@ void init_cell(struct cell **cells, int size){
             cells[i][j].containsMine = getrand();
         }
 	}
-    cells[0][0].revealed = 1;       // mostrar célula inicial
-    cells[0][0].containsMine = 0;   // não explodir antes do jogo começar
+    int goal = size - 1;
+    cells[0][0].revealed = 1;           // mostrar célula inicial
+    cells[0][0].containsMine = 0;       // não explodir antes do jogo começar
+    cells[goal][goal].containsMine = 0; // sem minas na casa final (opcional)
 
     // Calcular células vizinhas que contém minas só após colocar as minas nas células!
     for(int i = 0; i < size; i++){
@@ -186,6 +165,7 @@ void display_neighbors(struct cell cell){
             @param size tamanho do tabuleiro
             @param loc posição do jogador               */
 void print_board(struct cell **cells, int size, struct coord loc){
+    int goal = size - 1;
     for(int i = 0; i < size; i++){
         for(int j = 0; j < size; j++){
             printf(" ");
@@ -203,7 +183,12 @@ void print_board(struct cell **cells, int size, struct coord loc){
                 }
             }
             else{
-                printf("🮿"); // hidden square
+                if (i == goal && j == goal){
+                    printf("🮶"); // goal / exit
+                }
+                else{
+                    printf("🮿"); // hidden square
+                }
             }
         }
         printf("\n");
@@ -217,10 +202,10 @@ int move(struct coord *entity, struct cell **board, int boardsize){
     struct coord decrement, increment;
     check_board_limits(entity->i, boardsize, &decrement.i, &increment.i);
     check_board_limits(entity->j, boardsize, &decrement.j, &increment.j);
-    switch (direction) // é preciso checar a direção aqui com check_board_limits
+    switch (direction)
     {
     case 'w':
-        entity->i += decrement.i;
+        entity->i += decrement.i; // se estiver fora do tabluleiro decrement.i é 0
         break;
 
     case 's':
@@ -236,7 +221,8 @@ int move(struct coord *entity, struct cell **board, int boardsize){
         break;
 
     case 'g':
-        save(board, boardsize, entity); // save vai precisar de player e board...
+        printf("Salvando...\n");
+        save(board, boardsize, entity);
         break;
 
     default:
@@ -252,34 +238,39 @@ void show_menu(){
     printf("3. Exibir instruções\n");
     printf("4. Sair\n");
 }
-// void check_alloc_err(void *pointer){
-//     if (pointer == NULL){
-//         printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
-//         exit(EXIT_FAILURE); // terminar o programa com erro
-//     }
-// }
 
-// /* ptr é um ponteiro para board, que deve receber o ponteiro
-// para a região de memória alocada para os ponteiros de cada linha do tabuleiro. */
-// // void alloc_board(struct cell ***ptr, int boardsize){
-// //     *(ptr) = (struct cell **) malloc(boardsize*sizeof(struct cell*)); // *(ptr) = board da outra função
-// //     check_alloc_err(*(ptr));
+/* FUNÇÕES DE ALOCAÇÃO DO TABULEIRO */
 
-// //     for(int i = 0; i < boardsize; i++){
-// //         *(*(ptr)+i) = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
-// //         check_alloc_err(*(*(ptr)+i)); // checar erro a cada alocação
-// //     }
-// // }
+void check_alloc_err(void *pointer){
+    if (pointer == NULL){
+        printf("Foi detectado um erro, não foi possível criar o tabuleiro.\n");
+        exit(EXIT_FAILURE); // terminar o programa com erro
+    }
+}
 
-// struct cell **alloc_board(int boardsize){
-//     struct cell **ptr = (struct cell **) malloc(boardsize*sizeof(struct cell*)); 
-//     check_alloc_err(ptr);
+struct cell **alloc_board(int boardsize){
+    struct cell **ptr = (struct cell **) malloc(boardsize*sizeof(struct cell*)); 
+    check_alloc_err(ptr);
 
+    for(int i = 0; i < boardsize; i++){
+        ptr[i] = (struct cell *) malloc(boardsize*sizeof(struct cell));
+        check_alloc_err(ptr[i]); // checar erro a cada alocação
+    }
+    return ptr;
+}
+
+/* IMPLEMENTAÇÃO ALTERNATIVA: ARGUMENTOS POR REFERÊNCIA COM TRIPLO PONTEIRO *
+/                                                                           *
+/   ptr é um ponteiro para board, que deve receber o ponteiro para a região *
+/   de memória alocada para os ponteiros de cada linha do tabuleiro.        */
+
+// void alloc_board(struct cell ***ptr, int boardsize){
+//     *(ptr) = (struct cell **) malloc(boardsize*sizeof(struct cell*)); // *(ptr) = board da outra função
+//     check_alloc_err(*(ptr));
 //     for(int i = 0; i < boardsize; i++){
-//         ptr[i] = (struct cell *) malloc(boardsize*sizeof(struct cell)); // segmentation fault
-//         check_alloc_err(ptr[i]); // checar erro a cada alocação
+//         *(*(ptr)+i) = (struct cell *) malloc(boardsize*sizeof(struct cell));
+//         check_alloc_err(*(*(ptr)+i)); // checar erro a cada alocação
 //     }
-//     return ptr;
 // }
 
 
@@ -288,15 +279,6 @@ int new_game(int boardsize){
     /* INICIALIZAÇÃO DO TABULEIRO */
     struct cell **board; // matriz de células
     board = alloc_board(boardsize);
-
-    // board = (struct cell **) malloc(boardsize*sizeof(struct cell*));
-    // check_alloc_err(board);
-
-    // for(int i = 0; i < boardsize; i++){
-    //     board[i] = (struct cell *) malloc(boardsize*sizeof(struct cell));
-    //     check_alloc_err(board[i]); // checar erro a cada alocação
-    // }
-
     init_cell(board, boardsize);
 
     /* INICIALIZAÇÃO DO JOGADOR */
@@ -306,8 +288,8 @@ int new_game(int boardsize){
 }
 
 int jogo(struct cell **board, int boardsize, struct coord player){
-    struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
 
+    struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
     int explode = 0, win = 0;
 
     print_board(board, boardsize, player);
@@ -379,12 +361,20 @@ int main(){
             break;
         
         case 3:
-            printf("3");
-            for (int i = 0; i < 100; i++){
-                usleep(10);
-                int r = getrand();
-                printf("%d ", r);
-            }
+            printf("\n---------------------------------------------------------------------------\n");
+            printf("Bem vindo ao jogo MINES\n\n");
+            printf("MINES é um jogo de campo minado feito com base no jogo MINEHUNT da calculadora HP50g.\n");
+            printf("\nCOMO JOGAR:\n\n");
+            printf("- Use as teclas WASD para se mover.\n");
+            printf("\tW para cima\n\tA para a esquerda\n\tS para baixo\n\tD para a direita\n");
+            printf("- Seu objetivo é chegar ao canto oposto do tabuleiro marcado com 🮶 sem explodir.\n");
+            printf("- A cada momento a informação de quantas minas há nas proximidades é exibida no canto inferior esquerdo.\n");
+            printf("  A contagem é feita nas direções ortogonais ou diagonais, como o movimento de um rei no xadrez.\n");
+            printf("\n\t\t🮿 🮿 🮿\n\t\t🮿 🯅 🮿\n\t\t🮿 🮿 🮿\n\n");
+            printf("- Use a lógica para evitar as casas com minas! Se você se mover para uma casa com uma mina, você perde o jogo.\n");
+            printf("  Mas fique tranquilo! Você pode salvar o jogo a qualquer momento e tentar novamente, ou iniciar um novo jogo.\n");
+            printf("- O jogo termina quando você chegar à casa marcada com 🮶 ou pisar em uma mina 🯀 .\n");
+            printf("\nDivirta-se e boa sorte!\n");
             break;
         
         case 4:
