@@ -8,7 +8,7 @@
 
 /* FUNÇÕES DE SALVAMENTO */
 
-int save(struct cell **board, int boardsize, struct coord *playerPos){
+int save(struct cell **board, int boardsize, struct coord *playerPos, int score){
 	FILE* file;
 	file = fopen("save.mines", "w"); 
 	if (file == NULL){
@@ -23,18 +23,24 @@ int save(struct cell **board, int boardsize, struct coord *playerPos){
         return EXIT_FAILURE; // EXIT_FAILURE = 1
     }
 
+    itenswritten = fwrite(&score, sizeof(int), 1, file);
+    if(itenswritten != (1)){
+        printf("Não foi possível gravar o arquivo!\n");
+        return EXIT_FAILURE;
+    }
+
     for(int i = 0; i < boardsize; i++){
         itenswritten = fwrite(board[i], sizeof(struct cell), boardsize, file);
         if(itenswritten != (boardsize)){
             printf("Não foi possível gravar o arquivo!\n");
-            return EXIT_FAILURE; // EXIT_FAILURE = 1
+            return EXIT_FAILURE;
         }
     }
 
     itenswritten = fwrite(playerPos, sizeof(struct coord), 1, file);
     if(itenswritten != (1)){
         printf("Não foi possível gravar o arquivo!\n");
-        return EXIT_FAILURE; // EXIT_FAILURE = 1
+        return EXIT_FAILURE;
     }
 
 	/* Fechar o arquivo */
@@ -54,7 +60,7 @@ int load_save(){
     }
 
 	/* Ler o arquivo */
-    int boardsize;
+    int boardsize, score;
     struct cell **board;
     struct coord playerPos;
 
@@ -64,20 +70,26 @@ int load_save(){
 		return EXIT_FAILURE; // EXIT_FAILURE = 1
 	}
 
+    itensread = fread(&score, sizeof(int), 1, file);
+    if(itensread != 1){
+		printf("Não foi possível ler o arquivo!\n");
+		return EXIT_FAILURE;
+	}
+
     board = alloc_board(boardsize);
 
     for(int i = 0; i < boardsize; i++){
         itensread = fread(board[i], sizeof(struct cell), boardsize, file);
         if(itensread != (boardsize)){
             printf("Não foi possível ler o arquivo!\n");
-		    return EXIT_FAILURE; // EXIT_FAILURE = 1
+		    return EXIT_FAILURE;
         }
     }
 
     itensread = fread(&playerPos, sizeof(struct coord), 1, file);
 	if(itensread != 1){
 		printf("Não foi possível ler o arquivo!\n");
-		return EXIT_FAILURE; // EXIT_FAILURE = 1
+		return EXIT_FAILURE;
 	}
 
 	/* Fechar o arquivo */
@@ -86,7 +98,7 @@ int load_save(){
 		return EXIT_FAILURE;
     }
 
-    jogo(board, boardsize, playerPos);
+    jogo(board, boardsize, playerPos, score);
 
     return EXIT_SUCCESS; // EXIT_SUCCESS = 0
 }
@@ -157,14 +169,27 @@ void init_cell(struct cell **cells, int size){
     }
 }
 
-void display_neighbors(struct cell cell){
-    printf("Há %d minas perto de você\n", cell.numNeighbors);
+int calc_mines(struct cell **board, int boardsize){
+    int num_mines = 0;
+    for (int i = 0; i < boardsize; i++){
+        for (int j = 0; j < boardsize; j++){
+            if (board[i][j].containsMine == 1){
+                num_mines++;
+            }
+        }
+    }
+    return num_mines;
+}
+
+void display_neighbors(struct cell cell, int score){
+    printf("Há %d minas perto de você", cell.numNeighbors);
+    printf("\tScore: %d\n", score);
 }
 
 /* @brief   @param cells tabuleiro (matriz de células)
             @param size tamanho do tabuleiro
             @param loc posição do jogador               */
-void print_board(struct cell **cells, int size, struct coord loc){
+void print_board(struct cell **cells, int size, struct coord loc, int score){
     int goal = size - 1;
     for(int i = 0; i < size; i++){
         for(int j = 0; j < size; j++){
@@ -193,10 +218,10 @@ void print_board(struct cell **cells, int size, struct coord loc){
         }
         printf("\n");
     }
-    display_neighbors(cells[loc.i][loc.j]);
+    display_neighbors(cells[loc.i][loc.j], score);
 }
 
-int move(struct coord *entity, struct cell **board, int boardsize){
+int move(struct coord *entity, struct cell **board, int boardsize, int score){
     char direction = wasdg_get(); // return w, a, s or d. Insistir se não for válido
 
     struct coord decrement, increment;
@@ -222,7 +247,7 @@ int move(struct coord *entity, struct cell **board, int boardsize){
 
     case 'g':
         printf("Salvando...\n");
-        save(board, boardsize, entity);
+        save(board, boardsize, entity, score);
         break;
 
     default:
@@ -284,32 +309,40 @@ int new_game(int boardsize){
     /* INICIALIZAÇÃO DO JOGADOR */
     struct coord init = {0, 0}; // célula de início
     struct coord player = init;
-    jogo(board, boardsize, player);
+    int score = 1;
+    jogo(board, boardsize, player, score);
 }
 
-int jogo(struct cell **board, int boardsize, struct coord player){
+int jogo(struct cell **board, int boardsize, struct coord player, int score){
 
     struct coord goal = {boardsize-1, boardsize-1}; // célula de fim do jogo
     int explode = 0, win = 0;
 
-    print_board(board, boardsize, player);
+    print_board(board, boardsize, player, score);
 
     /* GAME LOOP */
     atexit(reset_term_mode); // para voltar ao modo canônico caso o programa seja terminado no meio do wasg_get(), não sei se é realmente necessário
     while (!explode && !win){
-        move(&player, board, boardsize);                    // mover
-        board[player.i][player.j].revealed = 1;             // revelar célula
+        move(&player, board, boardsize, score);                    // mover
+        if (board[player.i][player.j].revealed == 0){
+            board[player.i][player.j].revealed = 1;         // revelar célula
+            score++;
+        }
         explode = board[player.i][player.j].containsMine;   // explodir
         if (player.i == goal.i && player.j == goal.j){      // ganhar
             win = 1;
         }
-        print_board(board, boardsize, player);              // refresh
+        print_board(board, boardsize, player, score);       // refresh
     }
 
     if (win){
         printf("Você venceu!\n"); // se você vencer e explodir, é uma vitória
+        if (score == (boardsize*boardsize - calc_mines(board, boardsize))){
+            printf("BÔNUS! Você descobriu todas as células do tabuleiro!!!\n");
+        }
     }
     else{
+        score--;    // A célula com mina não conta como ponto
         printf("Você morreu!\n");
     }
 
@@ -319,7 +352,7 @@ int jogo(struct cell **board, int boardsize, struct coord player){
             board[i][j].revealed = 1;
         }
     }
-    print_board(board, boardsize, player);
+    print_board(board, boardsize, player, score);
 
     free(board);
     return 0;

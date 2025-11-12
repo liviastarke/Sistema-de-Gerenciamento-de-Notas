@@ -20,8 +20,8 @@ struct cell **alloc_board(int size);
 /* JOGO E SALVAMENTO */
 
 int  new_game(int boardsize);
-int  jogo(struct cell **board, int boardsize, struct coord  player);
-int  save(struct cell **board, int boardsize, struct coord *player);
+int  jogo(struct cell **board, int boardsize, struct coord  player, int score);
+int  save(struct cell **board, int boardsize, struct coord *player, int score);
 int  load_save(void);
 
 /* INICIALIZAÇÃO DO TABULEIRO */
@@ -33,12 +33,12 @@ void init_cell(struct cell **board, int boardsize);
 
 /* MOSTRAR TABULEIRO */
 
-void display_neighbors(struct cell cell);
-void print_board(struct cell **board, int boardsize, struct coord player);
+void display_neighbors(struct cell cell, int score);
+void print_board(struct cell **board, int boardsize, struct coord player, int score);
 
 /* INTERAÇÃO COM O USUÁRIO */
 
 void show_menu(void);
-int  move(struct coord *entity, struct cell **board, int boardsize);
+int  move(struct coord *entity, struct cell **board, int boardsize, int score);
 
 #endif
