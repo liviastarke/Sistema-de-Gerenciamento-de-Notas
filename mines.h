@@ -24,6 +24,11 @@ int  jogo(struct cell **board, int boardsize, struct coord  player, int score);
 int  save(struct cell **board, int boardsize, struct coord *player, int score);
 int  load_save(void);
 
+/* ARQUIVO */
+
+int file_write(void* item, ssize_t size, ssize_t nmenb, FILE* file);
+int file_read(void* item, ssize_t size, ssize_t nmenb, FILE* file);
+
 /* INICIALIZAÇÃO DO TABULEIRO */
 
 void check_board_limits(int cell_location, int boardsize, int *lower_bound, int *upper_bound);

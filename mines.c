@@ -17,38 +17,21 @@ int save(struct cell **board, int boardsize, struct coord *playerPos, int score)
     }
 
 	/* Escrever no arquivo */
-    int itenswritten = fwrite(&boardsize, sizeof(int), 1, file);
-    if(itenswritten != (1)){
-        printf("Não foi possível gravar o arquivo!\n");
-        return EXIT_FAILURE; // EXIT_FAILURE = 1
-    }
-
-    itenswritten = fwrite(&score, sizeof(int), 1, file);
-    if(itenswritten != (1)){
-        printf("Não foi possível gravar o arquivo!\n");
-        return EXIT_FAILURE;
-    }
+    int failure;
+    failure = file_write(&boardsize, sizeof(int), 1, file);
+    failure |= file_write(&score, sizeof(int), 1, file); // |= ou: qualquer erro leva failure para 1
 
     for(int i = 0; i < boardsize; i++){
-        itenswritten = fwrite(board[i], sizeof(struct cell), boardsize, file);
-        if(itenswritten != (boardsize)){
-            printf("Não foi possível gravar o arquivo!\n");
-            return EXIT_FAILURE;
-        }
+        failure |= file_write(board[i], sizeof(struct cell), boardsize, file);
     }
-
-    itenswritten = fwrite(playerPos, sizeof(struct coord), 1, file);
-    if(itenswritten != (1)){
-        printf("Não foi possível gravar o arquivo!\n");
-        return EXIT_FAILURE;
-    }
+    failure |= file_write(playerPos, sizeof(struct coord), 1, file);
 
 	/* Fechar o arquivo */
 	if(fclose(file) == EOF){
         printf("Foi detectado um erro, o arquivo pode não ter sido salvo corretamente.\n");
 		return EXIT_FAILURE;
     }
-    return EXIT_SUCCESS; // EXIT_SUCCESS = 0
+    return failure; // 0 somente se todas as leituras foram um sucesso
 }
 
 int load_save(){
@@ -64,33 +47,15 @@ int load_save(){
     struct cell **board;
     struct coord playerPos;
 
-    int itensread = fread(&boardsize, sizeof(int), 1, file);
-    if(itensread != 1){
-		printf("Não foi possível ler o arquivo!\n");
-		return EXIT_FAILURE; // EXIT_FAILURE = 1
-	}
-
-    itensread = fread(&score, sizeof(int), 1, file);
-    if(itensread != 1){
-		printf("Não foi possível ler o arquivo!\n");
-		return EXIT_FAILURE;
-	}
+    int failure = file_read(&boardsize, sizeof(int), 1, file);
+    failure |= file_read(&score, sizeof(int), 1, file);
 
     board = alloc_board(boardsize);
 
     for(int i = 0; i < boardsize; i++){
-        itensread = fread(board[i], sizeof(struct cell), boardsize, file);
-        if(itensread != (boardsize)){
-            printf("Não foi possível ler o arquivo!\n");
-		    return EXIT_FAILURE;
-        }
+        failure |= file_read(board[i], sizeof(struct cell), boardsize, file);
     }
-
-    itensread = fread(&playerPos, sizeof(struct coord), 1, file);
-	if(itensread != 1){
-		printf("Não foi possível ler o arquivo!\n");
-		return EXIT_FAILURE;
-	}
+    failure |= file_read(&playerPos, sizeof(struct coord), 1, file);
 
 	/* Fechar o arquivo */
 	if(fclose(file) == EOF){
@@ -98,8 +63,30 @@ int load_save(){
 		return EXIT_FAILURE;
     }
 
-    jogo(board, boardsize, playerPos, score);
+    if (!failure){
+        jogo(board, boardsize, playerPos, score);
+    }
 
+    return failure;
+}
+
+/* Escreve item em file e faz checagem de erro. Por conveniência usa os mesmos parâmetros de fwrite */
+int file_write(void* item, ssize_t size, ssize_t nmenb, FILE* file){
+    int itenswritten = fwrite(item, size, nmenb, file);
+    if(itenswritten != (nmenb)){
+        printf("Não foi possível gravar o arquivo!\n");
+        return EXIT_FAILURE; // EXIT_FAILURE = 1
+    }
+    return EXIT_SUCCESS; // EXIT_SUCCESS = 0
+}
+
+/* Lê de file para item e faz checagem de erro. Por conveniência usa os mesmos parâmetros de fread */
+int file_read(void* item, ssize_t size, ssize_t nmenb, FILE* file){
+    int itensread = fread(item, size, nmenb, file);
+    if(itensread != (nmenb)){
+        printf("Não foi possível ler o arquivo!\n");
+        return EXIT_FAILURE; // EXIT_FAILURE = 1
+    }
     return EXIT_SUCCESS; // EXIT_SUCCESS = 0
 }
 
