@@ -8,4 +8,6 @@
 
 *triangulo.c*: imprime um Triângulo de Pascal com certo número de linhas.
 
-*mines.c*: jogo campo minado, com tratamento de erros e salvamento.
+*mines.c*: jogo campo minado, com tratamento de erros e salvamento. Incluir:
+1. *inputs.h* para funções de tratamento de entrada.
+2. *mines.h* para os protótipos das funções e difinição das *structs* do programa.
